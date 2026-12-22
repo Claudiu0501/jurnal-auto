@@ -1,0 +1,118 @@
+package dk.jurnalauto.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dk.jurnalauto.R
+import dk.jurnalauto.data.db.TripEntity
+import dk.jurnalauto.domain.TripClassification
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TripEditScreen(
+    existing: TripEntity?,
+    defaultVehicle: String,
+    onBack: () -> Unit,
+    onSave: (TripEntity) -> Unit,
+) {
+    val now = System.currentTimeMillis()
+    var startAddress by remember { mutableStateOf(existing?.startAddress ?: "") }
+    var endAddress by remember { mutableStateOf(existing?.endAddress ?: "") }
+    var distanceKm by remember { mutableStateOf(existing?.let { "%.1f".format(it.distanceMeters / 1000.0) } ?: "") }
+    var purpose by remember { mutableStateOf(existing?.purpose ?: "") }
+    var notes by remember { mutableStateOf(existing?.notes ?: "") }
+    var vehicle by remember { mutableStateOf(existing?.vehicle ?: defaultVehicle) }
+    var classification by remember { mutableStateOf(existing?.classification ?: TripClassification.UNCLASSIFIED) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (existing == null) R.string.add_trip else R.string.edit_trip)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedTextField(startAddress, { startAddress = it }, label = { Text(stringResource(R.string.start_address)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(endAddress, { endAddress = it }, label = { Text(stringResource(R.string.end_address)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(distanceKm, { distanceKm = it }, label = { Text(stringResource(R.string.distance_km)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(purpose, { purpose = it }, label = { Text(stringResource(R.string.purpose)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(vehicle, { vehicle = it }, label = { Text(stringResource(R.string.vehicle)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.notes)) }, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = classification == TripClassification.BUSINESS, onClick = { classification = TripClassification.BUSINESS }, label = { Text(stringResource(R.string.business)) })
+                FilterChip(selected = classification == TripClassification.PRIVATE, onClick = { classification = TripClassification.PRIVATE }, label = { Text(stringResource(R.string.private_trip)) })
+                FilterChip(selected = classification == TripClassification.UNCLASSIFIED, onClick = { classification = TripClassification.UNCLASSIFIED }, label = { Text(stringResource(R.string.unclassified)) })
+            }
+            Button(
+                onClick = {
+                    val km = distanceKm.replace(',', '.').toDoubleOrNull() ?: 0.0
+                    val trip = (existing ?: TripEntity(
+                        startedAtMs = now,
+                        endedAtMs = now,
+                        startLatitude = 0.0,
+                        startLongitude = 0.0,
+                        endLatitude = 0.0,
+                        endLongitude = 0.0,
+                        startAddress = startAddress,
+                        endAddress = endAddress,
+                        startPlaceName = null,
+                        endPlaceName = null,
+                        distanceMeters = km * 1000.0,
+                        classification = classification,
+                        purpose = purpose,
+                        vehicle = vehicle,
+                        notes = notes,
+                        isManual = true,
+                    )).copy(
+                        startAddress = startAddress,
+                        endAddress = endAddress,
+                        distanceMeters = km * 1000.0,
+                        classification = classification,
+                        purpose = purpose,
+                        vehicle = vehicle,
+                        notes = notes,
+                    )
+                    onSave(trip)
+                    onBack()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.save)) }
+        }
+    }
+}
