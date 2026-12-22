@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">JurnalAuto</string>
+    <string name="app_title">Jurnal Auto</string>
+    <string name="status_off">Oprit</string>
+    <string name="this_month_caps">LUNA ACEASTA</string>
+    <string name="stat_trips">Curse</string>
+    <string name="start_trip_manual">Pornește cursa manual</string>
+    <string name="auto_start_hint">Pornește automat la plecare</string>
+    <string name="sensor_active">Senzor activ: %1$s</string>
+    <string name="empty_trips_title">Nicio cursă înregistrată</string>
+    <string name="empty_trips_subtitle">Urmărirea automată e pregătită — condu ca de obicei.</string>
+    <string name="unclassified_badge">Neclasificată</string>
+    <string name="status_connected">Conectat</string>
+    <string name="section_language">Limbă</string>
+    <string name="section_company">Profil firmă</string>
+    <string name="section_tracking">Urmărire automată</string>
+    <string name="section_sensor">Senzor mașină</string>
+    <string name="section_backup">Backup PC</string>
+    <string name="section_sync">Sincronizare Grok Regnskab</string>
+    <string name="section_updates">Actualizări</string>
+    <string name="export_pdf_cta">PDF Kørebog</string>
+    <string name="export_csv_cta">CSV</string>
     <string name="nav_home">Curse</string>
     <string name="nav_reports">Rapoarte</string>
     <string name="nav_places">Locuri</string>

@@ -10,16 +10,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +33,14 @@ import androidx.compose.ui.unit.dp
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.PlaceEntity
 import dk.jurnalauto.domain.PlaceKind
+import dk.jurnalauto.ui.components.IconBadge
+import dk.jurnalauto.ui.components.SectionLabel
 import dk.jurnalauto.ui.components.SoftCard
+import dk.jurnalauto.ui.components.TabularText
+import dk.jurnalauto.ui.components.hapticClick
+import dk.jurnalauto.ui.components.pressScale
+import dk.jurnalauto.ui.components.rememberPressInteraction
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 
 @Composable
 fun PlacesScreen(
@@ -35,32 +48,43 @@ fun PlacesScreen(
     onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
 ) {
+    val palette = LocalJurnalPalette.current
     val clients = places.filter { it.kind == PlaceKind.CLIENT }
     val homes = places.filter { it.kind == PlaceKind.HOME }
     val others = places.filter { it.kind == PlaceKind.OTHER }
     Scaffold(
+        containerColor = palette.background,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
+            val interaction = rememberPressInteraction()
+            FloatingActionButton(
+                onClick = hapticClick(onClick = onAdd),
+                interactionSource = interaction,
+                modifier = Modifier.pressScale(interaction),
+                shape = RoundedCornerShape(16.dp),
+                containerColor = palette.emerald,
+                contentColor = palette.onEmerald,
+            ) {
                 Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.add_place))
             }
         },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(20.dp),
+            Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Text(stringResource(R.string.places_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.places_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.places_subtitle), color = palette.muted)
             }
-            item { SectionTitle(stringResource(R.string.place_client)) }
+            item { SectionLabel(stringResource(R.string.place_client)) }
             if (clients.isEmpty()) item { EmptyHint(stringResource(R.string.no_clients)) }
             items(clients, key = { it.id }) { PlaceRow(it, onOpen) }
-            item { SectionTitle(stringResource(R.string.place_home)) }
+            item { SectionLabel(stringResource(R.string.place_home)) }
             if (homes.isEmpty()) item { EmptyHint(stringResource(R.string.no_home)) }
             items(homes, key = { it.id }) { PlaceRow(it, onOpen) }
-            item { SectionTitle(stringResource(R.string.place_other)) }
+            item { SectionLabel(stringResource(R.string.place_other)) }
             items(others, key = { it.id }) { PlaceRow(it, onOpen) }
             item { Spacer(Modifier.height(72.dp)) }
         }
@@ -68,24 +92,37 @@ fun PlacesScreen(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-}
-
-@Composable
 private fun EmptyHint(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, color = LocalJurnalPalette.current.muted)
 }
 
 @Composable
 private fun PlaceRow(place: PlaceEntity, onOpen: (Long) -> Unit) {
-    SoftCard(Modifier.clickable { onOpen(place.id) }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    val palette = LocalJurnalPalette.current
+    val interaction = rememberPressInteraction()
+    val open = hapticClick(onClick = { onOpen(place.id) })
+    val icon = when (place.kind) {
+        PlaceKind.HOME -> Icons.Outlined.Home
+        else -> Icons.Outlined.Place
+    }
+    val tint = when (place.kind) {
+        PlaceKind.CLIENT -> palette.emerald
+        PlaceKind.HOME -> palette.sky
+        PlaceKind.OTHER -> palette.slate
+    }
+    SoftCard(
+        modifier = Modifier
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = open),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon, tint = tint)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(place.name, fontWeight = FontWeight.SemiBold)
-                Text(place.address.ifBlank { "%.5f, %.5f".format(place.latitude, place.longitude) }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(place.address.ifBlank { "%.5f, %.5f".format(place.latitude, place.longitude) }, color = palette.muted)
             }
-            Text("${place.radiusMeters.toInt()} m", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TabularText("${place.radiusMeters.toInt()} m", color = palette.muted, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

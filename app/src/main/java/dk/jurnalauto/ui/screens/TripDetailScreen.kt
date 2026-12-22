@@ -2,7 +2,6 @@ package dk.jurnalauto.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,16 +11,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,9 +36,15 @@ import dk.jurnalauto.data.prefs.AppSettings
 import dk.jurnalauto.domain.ReportMath
 import dk.jurnalauto.domain.TripClassification
 import dk.jurnalauto.ui.Formatters
+import dk.jurnalauto.ui.components.CategoryBadge
+import dk.jurnalauto.ui.components.PrimaryButton
 import dk.jurnalauto.ui.components.RouteMap
+import dk.jurnalauto.ui.components.ScrollableChipRow
+import dk.jurnalauto.ui.components.SecondaryButton
 import dk.jurnalauto.ui.components.SoftCard
 import dk.jurnalauto.ui.components.SummaryRow
+import dk.jurnalauto.ui.components.TabularText
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +63,9 @@ fun TripDetailScreen(
     val route by routeFlow.collectAsState(initial = emptyList())
     var showSaveClient by remember { mutableStateOf(false) }
     val current = trip
+    val palette = LocalJurnalPalette.current
     Scaffold(
+        containerColor = palette.background,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.trip_details)) },
@@ -69,6 +74,11 @@ fun TripDetailScreen(
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.background,
+                    titleContentColor = palette.ink,
+                    navigationIconContentColor = palette.ink,
+                ),
             )
         },
     ) { padding ->
@@ -95,62 +105,70 @@ fun TripDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             RouteMap(points)
-            SoftCard {
-                Text(Formatters.dateTime(current.startedAtMs, locale), fontWeight = FontWeight.SemiBold)
+            SoftCard(hero = true) {
+                TabularText(Formatters.dateTime(current.startedAtMs, locale), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(12.dp))
                 SummaryRow(
                     stringResource(R.string.distance),
-                    "${Formatters.km(current.distanceMeters)} km",
+                    "${Formatters.kmUi(current.distanceMeters)} km",
                     stringResource(R.string.duration),
                     Formatters.duration((current.endedAtMs - current.startedAtMs).coerceAtLeast(0)),
                     settings.currency,
-                    Formatters.money(amount, settings.currency),
+                    Formatters.moneyUi(amount, settings.currency),
                 )
             }
             SoftCard {
-                Text(stringResource(R.string.start_point), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.start_point), color = palette.muted)
                 Text(current.startPlaceName ?: current.startAddress, fontWeight = FontWeight.Medium)
-                Text(Formatters.time(current.startedAtMs, locale), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TabularText(Formatters.time(current.startedAtMs, locale), color = palette.muted)
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.end_point), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.end_point), color = palette.muted)
                 Text(current.endPlaceName ?: current.endAddress, fontWeight = FontWeight.Medium)
-                Text(Formatters.time(current.endedAtMs, locale), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TabularText(Formatters.time(current.endedAtMs, locale), color = palette.muted)
                 if (current.purpose.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.purpose), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.purpose), color = palette.muted)
                     Text(current.purpose, fontWeight = FontWeight.Medium)
                 }
                 if (current.notes.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.notes), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.notes), color = palette.muted)
                     Text(current.notes)
                 }
             }
             SoftCard {
                 Text(stringResource(R.string.classification), fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { onClassify(current.id, TripClassification.BUSINESS) }) {
-                        Text(stringResource(R.string.business))
-                    }
-                    OutlinedButton(onClick = { onClassify(current.id, TripClassification.PRIVATE) }) {
-                        Text(stringResource(R.string.private_trip))
-                    }
+                ScrollableChipRow {
+                    CategoryBadge(
+                        classification = TripClassification.BUSINESS,
+                        label = stringResource(R.string.business),
+                        selected = current.classification == TripClassification.BUSINESS,
+                        onClick = { onClassify(current.id, TripClassification.BUSINESS) },
+                    )
+                    CategoryBadge(
+                        classification = TripClassification.PRIVATE,
+                        label = stringResource(R.string.private_trip),
+                        selected = current.classification == TripClassification.PRIVATE,
+                        onClick = { onClassify(current.id, TripClassification.PRIVATE) },
+                    )
+                    CategoryBadge(
+                        classification = TripClassification.UNCLASSIFIED,
+                        label = stringResource(R.string.unclassified_badge),
+                        selected = current.classification == TripClassification.UNCLASSIFIED,
+                        onClick = { onClassify(current.id, TripClassification.UNCLASSIFIED) },
+                    )
                 }
             }
-            Button(onClick = { showSaveClient = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save_as_client))
-            }
-            OutlinedButton(onClick = { onEdit(current.id) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.edit_trip))
-            }
-            OutlinedButton(
+            PrimaryButton(text = stringResource(R.string.save_as_client), onClick = { showSaveClient = true })
+            SecondaryButton(text = stringResource(R.string.edit_trip), onClick = { onEdit(current.id) })
+            SecondaryButton(
+                text = stringResource(R.string.delete_trip),
                 onClick = {
                     onDelete(current)
                     onBack()
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.delete_trip)) }
+            )
         }
         if (showSaveClient) {
             SaveClientDialog(

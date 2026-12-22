@@ -8,18 +8,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -28,16 +34,21 @@ import androidx.compose.ui.unit.dp
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.TripEntity
 import dk.jurnalauto.data.prefs.AppSettings
-import dk.jurnalauto.domain.DayGrouping
 import dk.jurnalauto.domain.ReportMath
 import dk.jurnalauto.domain.TripClassification
 import dk.jurnalauto.export.ReportExporter
-import dk.jurnalauto.ui.Formatters
 import dk.jurnalauto.ui.AppLanguage
-import dk.jurnalauto.ui.components.ChipLabel
+import dk.jurnalauto.ui.Formatters
+import dk.jurnalauto.ui.components.AnimatedTabularValue
+import dk.jurnalauto.ui.components.HeroSummaryCard
+import dk.jurnalauto.ui.components.JurnalFilterChip
+import dk.jurnalauto.ui.components.PrimaryButton
 import dk.jurnalauto.ui.components.ScrollableChipRow
+import dk.jurnalauto.ui.components.SecondaryButton
+import dk.jurnalauto.ui.components.SectionLabel
 import dk.jurnalauto.ui.components.SoftCard
-import dk.jurnalauto.ui.components.SummaryRow
+import dk.jurnalauto.ui.components.TabularText
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 import java.util.Calendar
 
 @Composable
@@ -48,6 +59,7 @@ fun ReportsScreen(
 ) {
     val context = LocalContext.current
     val locale = Formatters.locale(settings.language)
+    val palette = LocalJurnalPalette.current
     val exportLanguage = AppLanguage.export(settings.exportLanguage)
     var monthOffset by remember { mutableStateOf(0) }
     var businessOnly by remember { mutableStateOf(true) }
@@ -67,57 +79,94 @@ fun ReportsScreen(
     val rows = ReportExporter.tripsToRows(visible)
     val totals = ReportMath.totals(rows, settings.ratePerKm)
     val periodLabel = Formatters.monthTitle(from, locale)
+    val amount = if (businessOnly) totals.businessAmount else totals.totalAmount
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(stringResource(R.string.reports_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.reports_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SoftCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinedButton(onClick = { monthOffset -= 1 }) { Text("‹") }
-                Text(periodLabel, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
-                OutlinedButton(onClick = { monthOffset += 1 }) { Text("›") }
+        Text(stringResource(R.string.reports_subtitle), color = palette.muted)
+        SoftCard(hero = true) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { monthOffset -= 1 }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = palette.ink)
+                }
+                TabularText(periodLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = { monthOffset += 1 }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = palette.ink)
+                }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             ScrollableChipRow {
-                FilterChip(selected = businessOnly, onClick = { businessOnly = true }, label = { ChipLabel(stringResource(R.string.business_only)) })
-                FilterChip(selected = !businessOnly, onClick = { businessOnly = false }, label = { ChipLabel(stringResource(R.string.filter_all)) })
+                JurnalFilterChip(selected = businessOnly, label = stringResource(R.string.business_only), onClick = { businessOnly = true })
+                JurnalFilterChip(selected = !businessOnly, label = stringResource(R.string.filter_all), onClick = { businessOnly = false })
             }
-            Spacer(Modifier.height(16.dp))
-            SummaryRow(
-                stringResource(R.string.business),
-                "${Formatters.km(totals.businessMeters)} km",
-                stringResource(R.string.private_trip),
-                "${Formatters.km(totals.privateMeters)} km",
-                settings.currency,
-                Formatters.money(if (businessOnly) totals.businessAmount else totals.totalAmount, settings.currency),
+        }
+        HeroSummaryCard {
+            Text(stringResource(R.string.this_month_caps), style = MaterialTheme.typography.labelSmall, color = palette.muted, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            AnimatedTabularValue(
+                target = amount.toFloat(),
+                formatter = { Formatters.moneyValueUi(it, settings.currency) },
             )
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.business), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    AnimatedTabularValue(
+                        target = (totals.businessMeters / 1000.0).toFloat(),
+                        formatter = { "${Formatters.kmValueUi(it)} km" },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.private_trip), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    AnimatedTabularValue(
+                        target = (totals.privateMeters / 1000.0).toFloat(),
+                        formatter = { "${Formatters.kmValueUi(it)} km" },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.stat_trips), color = palette.muted, style = MaterialTheme.typography.labelMedium)
+                    AnimatedTabularValue(
+                        target = visible.size.toFloat(),
+                        formatter = { it.toInt().toString() },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Text(
-                stringResource(R.string.rate_line, "%.2f".format(settings.ratePerKm), settings.currency),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.rate_line, "%.2f".format(settings.ratePerKm).replace('.', ','), settings.currency),
+                color = palette.muted,
             )
         }
         SoftCard {
-            Text(stringResource(R.string.company_profile), fontWeight = FontWeight.SemiBold)
+            SectionLabel(stringResource(R.string.company_profile))
             Spacer(Modifier.height(8.dp))
-            if (settings.companyName.isNotBlank()) Text(settings.companyName)
-            if (settings.cvr.isNotBlank()) Text("CVR ${settings.cvr}")
+            if (settings.companyName.isNotBlank()) Text(settings.companyName, fontWeight = FontWeight.SemiBold)
+            if (settings.cvr.isNotBlank()) TabularText("CVR ${settings.cvr}", color = palette.muted)
             if (settings.driverName.isNotBlank()) Text(stringResource(R.string.driver_line, settings.driverName))
             if (settings.plateNumber.isNotBlank()) Text(settings.plateNumber)
-            Text(stringResource(R.string.trips_count, visible.size), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.trips_count, visible.size), color = palette.muted)
         }
         SoftCard {
-            Text(stringResource(R.string.export_language), fontWeight = FontWeight.SemiBold)
+            SectionLabel(stringResource(R.string.export_language))
             Spacer(Modifier.height(8.dp))
             ScrollableChipRow {
-                FilterChip(selected = exportLanguage == "da", onClick = { onUpdate { it.copy(exportLanguage = "da") } }, label = { ChipLabel(stringResource(R.string.export_language_da)) })
-                FilterChip(selected = exportLanguage == "ro", onClick = { onUpdate { it.copy(exportLanguage = "ro") } }, label = { ChipLabel("Română") })
+                JurnalFilterChip(selected = exportLanguage == "da", label = stringResource(R.string.export_language_da), onClick = { onUpdate { it.copy(exportLanguage = "da") } })
+                JurnalFilterChip(selected = exportLanguage == "ro", label = "Română", onClick = { onUpdate { it.copy(exportLanguage = "ro") } })
             }
         }
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.export_pdf_cta),
+            icon = Icons.Outlined.PictureAsPdf,
             onClick = {
                 val file = ReportExporter.writePdf(
                     context = context,
@@ -129,9 +178,10 @@ fun ReportsScreen(
                 )
                 ReportExporter.share(context, file, "application/pdf")
             },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.export_pdf)) }
-        OutlinedButton(
+        )
+        SecondaryButton(
+            text = stringResource(R.string.export_csv_cta),
+            icon = Icons.Outlined.TableChart,
             onClick = {
                 val file = ReportExporter.writeCsv(
                     context = context,
@@ -143,8 +193,7 @@ fun ReportsScreen(
                 )
                 ReportExporter.share(context, file, "text/csv")
             },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.export_csv)) }
+        )
         Spacer(Modifier.height(24.dp))
     }
 }

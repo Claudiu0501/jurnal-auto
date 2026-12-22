@@ -1,6 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">JurnalAuto</string>
+    <string name="app_title">Jurnal Auto</string>
+    <string name="status_off">Slået fra</string>
+    <string name="this_month_caps">DENNE MÅNED</string>
+    <string name="stat_trips">Ture</string>
+    <string name="start_trip_manual">Start tur manuelt</string>
+    <string name="auto_start_hint">Starter automatisk ved afgang</string>
+    <string name="sensor_active">Sensor aktiv: %1$s</string>
+    <string name="empty_trips_title">Ingen ture registreret</string>
+    <string name="empty_trips_subtitle">Automatisk sporing er klar — kør som normalt.</string>
+    <string name="unclassified_badge">Uklassificeret</string>
+    <string name="status_connected">Forbundet</string>
+    <string name="section_language">Sprog</string>
+    <string name="section_company">Firmaprofil</string>
+    <string name="section_tracking">Automatisk sporing</string>
+    <string name="section_sensor">Bilsensor</string>
+    <string name="section_backup">PC-backup</string>
+    <string name="section_sync">Synkronisering med Grok Regnskab</string>
+    <string name="section_updates">Opdateringer</string>
+    <string name="export_pdf_cta">PDF Kørebog</string>
+    <string name="export_csv_cta">CSV</string>
     <string name="nav_home">Ture</string>
     <string name="nav_reports">Rapporter</string>
     <string name="nav_places">Steder</string>

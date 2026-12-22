@@ -9,15 +9,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.TripEntity
 import dk.jurnalauto.domain.TripClassification
-import dk.jurnalauto.ui.components.ChipLabel
+import dk.jurnalauto.ui.components.JurnalFilterChip
+import dk.jurnalauto.ui.components.PrimaryButton
 import dk.jurnalauto.ui.components.ScrollableChipRow
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +42,7 @@ fun TripEditScreen(
     onSave: (TripEntity) -> Unit,
 ) {
     val now = System.currentTimeMillis()
+    val palette = LocalJurnalPalette.current
     var startAddress by remember { mutableStateOf(existing?.startAddress ?: "") }
     var endAddress by remember { mutableStateOf(existing?.endAddress ?: "") }
     var distanceKm by remember { mutableStateOf(existing?.let { "%.1f".format(it.distanceMeters / 1000.0) } ?: "") }
@@ -50,6 +52,7 @@ fun TripEditScreen(
     var classification by remember { mutableStateOf(existing?.classification ?: TripClassification.UNCLASSIFIED) }
 
     Scaffold(
+        containerColor = palette.background,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (existing == null) R.string.add_trip else R.string.edit_trip)) },
@@ -58,6 +61,11 @@ fun TripEditScreen(
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.background,
+                    titleContentColor = palette.ink,
+                    navigationIconContentColor = palette.ink,
+                ),
             )
         },
     ) { padding ->
@@ -76,11 +84,12 @@ fun TripEditScreen(
             OutlinedTextField(vehicle, { vehicle = it }, label = { Text(stringResource(R.string.vehicle)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.notes)) }, modifier = Modifier.fillMaxWidth())
             ScrollableChipRow {
-                FilterChip(selected = classification == TripClassification.BUSINESS, onClick = { classification = TripClassification.BUSINESS }, label = { ChipLabel(stringResource(R.string.business)) })
-                FilterChip(selected = classification == TripClassification.PRIVATE, onClick = { classification = TripClassification.PRIVATE }, label = { ChipLabel(stringResource(R.string.private_trip)) })
-                FilterChip(selected = classification == TripClassification.UNCLASSIFIED, onClick = { classification = TripClassification.UNCLASSIFIED }, label = { ChipLabel(stringResource(R.string.unclassified)) })
+                JurnalFilterChip(selected = classification == TripClassification.BUSINESS, label = stringResource(R.string.business), onClick = { classification = TripClassification.BUSINESS })
+                JurnalFilterChip(selected = classification == TripClassification.PRIVATE, label = stringResource(R.string.private_trip), onClick = { classification = TripClassification.PRIVATE })
+                JurnalFilterChip(selected = classification == TripClassification.UNCLASSIFIED, label = stringResource(R.string.unclassified), onClick = { classification = TripClassification.UNCLASSIFIED })
             }
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.save),
                 onClick = {
                     val km = distanceKm.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val trip = (existing ?: TripEntity(
@@ -112,8 +121,7 @@ fun TripEditScreen(
                     onSave(trip)
                     onBack()
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.save)) }
+            )
         }
     }
 }

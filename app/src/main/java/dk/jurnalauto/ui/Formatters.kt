@@ -44,6 +44,15 @@ object Formatters {
     fun money(amount: Double, currency: String): String =
         "%.2f %s".format(Locale.US, amount, currency)
 
+    fun kmUi(meters: Double): String = km(meters).replace('.', ',')
+
+    fun moneyUi(amount: Double, currency: String): String = money(amount, currency).replace('.', ',')
+
+    fun kmValueUi(km: Float): String = "%.1f".format(Locale.US, km).replace('.', ',')
+
+    fun moneyValueUi(amount: Float, currency: String): String =
+        "%.2f %s".format(Locale.US, amount, currency).replace('.', ',')
+
     fun classificationLabel(context: Context, classification: TripClassification): String {
         return when (classification) {
             TripClassification.BUSINESS -> context.getString(R.string.business)

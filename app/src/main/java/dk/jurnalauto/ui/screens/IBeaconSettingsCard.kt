@@ -15,10 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,7 +41,12 @@ import dk.jurnalauto.domain.IBeaconParser
 import dk.jurnalauto.domain.NearbyBeacon
 import dk.jurnalauto.tracking.BleBeaconScanner
 import dk.jurnalauto.tracking.PermissionHelper
+import dk.jurnalauto.ui.components.IconBadge
+import dk.jurnalauto.ui.components.PrimaryButton
+import dk.jurnalauto.ui.components.SecondaryButton
 import dk.jurnalauto.ui.components.SoftCard
+import dk.jurnalauto.ui.components.StatusPill
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -118,13 +124,27 @@ fun IBeaconSettingsCard(
 
     val sorted = IBeaconParser.sortForPicker(found.values.toList())
     val saved = settings.savedBeacon()
+    val palette = LocalJurnalPalette.current
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = palette.onEmerald,
+        checkedTrackColor = palette.emerald,
+        uncheckedThumbColor = palette.muted,
+        uncheckedTrackColor = palette.surfaceElevated,
+    )
 
     SoftCard {
-        Text(stringResource(R.string.ibeacon_section), fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.Sensors)
+            Spacer(Modifier.padding(start = 12.dp))
+            Text(stringResource(R.string.ibeacon_section), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (settings.ibeaconEnabled && saved.isConfigured) {
+                StatusPill(stringResource(R.string.status_active), palette.emerald, pulsing = true)
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.ibeacon_hint),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = palette.muted,
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(8.dp))
@@ -132,6 +152,7 @@ fun IBeaconSettingsCard(
             Text(stringResource(R.string.ibeacon_toggle), modifier = Modifier.weight(1f).padding(end = 12.dp))
             Switch(
                 checked = settings.ibeaconEnabled,
+                colors = switchColors,
                 onCheckedChange = { checked ->
                     if (checked && !saved.isConfigured) {
                         Toast.makeText(context, context.getString(R.string.ibeacon_pair_first), Toast.LENGTH_LONG).show()
@@ -150,7 +171,7 @@ fun IBeaconSettingsCard(
                 if (saved.isIBeacon) add("${saved.uuid} · ${saved.major}/${saved.minor}")
             }.joinToString(" · ")
             if (details.isNotBlank()) {
-                Text(details, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(details, color = palette.muted, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -158,10 +179,12 @@ fun IBeaconSettingsCard(
                 Switch(
                     checked = settings.recordOnlyNearBeacon,
                     onCheckedChange = { checked -> onUpdate { it.copy(recordOnlyNearBeacon = checked) } },
+                    colors = switchColors,
                 )
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(
+            SecondaryButton(
+                text = stringResource(R.string.ibeacon_remove),
                 onClick = {
                     onUpdate {
                         it.copy(
@@ -174,13 +197,14 @@ fun IBeaconSettingsCard(
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.ibeacon_remove)) }
+            )
         }
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { startScan() }, modifier = Modifier.fillMaxWidth(), enabled = !scanning) {
-            Text(stringResource(if (scanning) R.string.ibeacon_scanning else R.string.ibeacon_scan))
-        }
+        PrimaryButton(
+            text = stringResource(if (scanning) R.string.ibeacon_scanning else R.string.ibeacon_scan),
+            onClick = { startScan() },
+            enabled = !scanning,
+        )
         if (sorted.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             sorted.forEach { beacon ->
@@ -216,11 +240,11 @@ fun IBeaconSettingsCard(
                     )
                     Text(
                         "${beacon.macAddress} · RSSI ${beacon.rssi}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = palette.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     beacon.iBeacon?.let {
-                        Text(it.uuid, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text(it.uuid, color = palette.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

@@ -12,17 +12,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -37,9 +35,13 @@ import com.google.android.gms.location.LocationServices
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.PlaceEntity
 import dk.jurnalauto.domain.PlaceKind
-import dk.jurnalauto.ui.components.ChipLabel
-import dk.jurnalauto.ui.components.ScrollableChipRow
 import dk.jurnalauto.tracking.PermissionHelper
+import dk.jurnalauto.ui.components.JurnalFilterChip
+import dk.jurnalauto.ui.components.PrimaryButton
+import dk.jurnalauto.ui.components.ScrollableChipRow
+import dk.jurnalauto.ui.components.SecondaryButton
+import dk.jurnalauto.ui.components.TabularText
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +54,7 @@ fun PlaceEditScreen(
     onDelete: ((PlaceEntity) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val palette = LocalJurnalPalette.current
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var address by remember { mutableStateOf(existing?.address ?: "") }
     var lat by remember { mutableStateOf(existing?.latitude ?: lastLat ?: 55.6761) }
@@ -71,6 +74,7 @@ fun PlaceEditScreen(
     }
 
     Scaffold(
+        containerColor = palette.background,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (existing == null) R.string.add_place else R.string.edit_place)) },
@@ -79,6 +83,11 @@ fun PlaceEditScreen(
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.background,
+                    titleContentColor = palette.ink,
+                    navigationIconContentColor = palette.ink,
+                ),
             )
         },
     ) { padding ->
@@ -89,30 +98,32 @@ fun PlaceEditScreen(
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.place_name)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(address, { address = it }, label = { Text(stringResource(R.string.address)) }, modifier = Modifier.fillMaxWidth())
             ScrollableChipRow {
-                FilterChip(selected = kind == PlaceKind.CLIENT, onClick = { kind = PlaceKind.CLIENT }, label = { ChipLabel(stringResource(R.string.place_client)) })
-                FilterChip(selected = kind == PlaceKind.HOME, onClick = { kind = PlaceKind.HOME }, label = { ChipLabel(stringResource(R.string.place_home)) })
-                FilterChip(selected = kind == PlaceKind.OTHER, onClick = { kind = PlaceKind.OTHER }, label = { ChipLabel(stringResource(R.string.place_other)) })
+                JurnalFilterChip(selected = kind == PlaceKind.CLIENT, label = stringResource(R.string.place_client), onClick = { kind = PlaceKind.CLIENT })
+                JurnalFilterChip(selected = kind == PlaceKind.HOME, label = stringResource(R.string.place_home), onClick = { kind = PlaceKind.HOME })
+                JurnalFilterChip(selected = kind == PlaceKind.OTHER, label = stringResource(R.string.place_other), onClick = { kind = PlaceKind.OTHER })
             }
             Text(stringResource(R.string.radius_m, radius.toInt()))
             Slider(value = radius, onValueChange = { radius = it }, valueRange = 80f..400f)
-            Text("%.5f, %.5f".format(lat, lng))
-            OutlinedButton(onClick = {
-                if (PermissionHelper.granted(context, Manifest.permission.ACCESS_FINE_LOCATION)) {
-                    LocationServices.getFusedLocationProviderClient(context).lastLocation.addOnSuccessListener { location ->
-                        if (location != null) {
-                            lat = location.latitude
-                            lng = location.longitude
-                        }
-                    }
-                } else {
-                    permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                }
-            }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.use_current_location))
-            }
-            Button(
+            TabularText("%.5f, %.5f".format(lat, lng), color = palette.muted)
+            SecondaryButton(
+                text = stringResource(R.string.use_current_location),
                 onClick = {
-                    if (name.isBlank()) return@Button
+                    if (PermissionHelper.granted(context, Manifest.permission.ACCESS_FINE_LOCATION)) {
+                        LocationServices.getFusedLocationProviderClient(context).lastLocation.addOnSuccessListener { location ->
+                            if (location != null) {
+                                lat = location.latitude
+                                lng = location.longitude
+                            }
+                        }
+                    } else {
+                        permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                    }
+                },
+            )
+            PrimaryButton(
+                text = stringResource(R.string.save),
+                onClick = {
+                    if (name.isBlank()) return@PrimaryButton
                     onSave(
                         PlaceEntity(
                             id = existing?.id ?: 0,
@@ -126,12 +137,12 @@ fun PlaceEditScreen(
                     )
                     onBack()
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.save)) }
+            )
             if (existing != null && onDelete != null) {
-                OutlinedButton(onClick = { onDelete(existing); onBack() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.delete_place))
-                }
+                SecondaryButton(
+                    text = stringResource(R.string.delete_place),
+                    onClick = { onDelete(existing); onBack() },
+                )
             }
         }
     }

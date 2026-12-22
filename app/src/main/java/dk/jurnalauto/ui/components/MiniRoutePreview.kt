@@ -1,7 +1,11 @@
 package dk.jurnalauto.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -9,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,10 +21,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 
 fun downsampleRoute(points: List<MapPoint>, maxPoints: Int = 40): List<MapPoint> {
     if (points.size <= maxPoints) return points
@@ -37,18 +44,34 @@ fun MiniRoutePreview(
     modifier: Modifier = Modifier,
 ) {
     val preview = remember(points) { downsampleRoute(points) }
-    val background = Color(0xFFE7F1EF)
-    val grid = Color(0xFFD3E3E0)
-    val road = Color(0xFFB7CBC7)
-    val route = Color(0xFF0F6E6B)
-    val start = Color(0xFF2E7D32)
-    val end = Color(0xFFE65100)
+    val palette = LocalJurnalPalette.current
+    val background = if (palette.isDark) Color(0xFF101826) else Color(0xFFE8EEF5)
+    val grid = if (palette.isDark) Color(0xFF1C283A) else Color(0xFFD5DEE8)
+    val road = if (palette.isDark) Color(0xFF2A3A50) else Color(0xFFC3D0DE)
+    val route = palette.emerald
+    val start = palette.emeraldHighlight
+    val end = palette.sky
+    val progress = remember { Animatable(0f) }
+    val allowMotion = animationsAllowed()
+    LaunchedEffect(preview, allowMotion) {
+        if (preview.size < 2) {
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (!allowMotion) {
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(112.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(background),
+            .clip(RoundedCornerShape(14.dp))
+            .background(background)
+            .border(1.dp, palette.hairline, RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -84,15 +107,21 @@ fun MiniRoutePreview(
                     val offset = project(point)
                     if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
                 }
+                val drawn = Path()
+                val measure = PathMeasure()
+                measure.setPath(path, false)
+                measure.getSegment(0f, measure.length * progress.value, drawn, true)
                 drawPath(
-                    path,
+                    drawn,
                     route,
                     style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
                 drawCircle(Color.White, radius = 8f, center = project(preview.first()))
                 drawCircle(start, radius = 6f, center = project(preview.first()))
-                drawCircle(Color.White, radius = 8f, center = project(preview.last()))
-                drawCircle(end, radius = 6f, center = project(preview.last()))
+                if (progress.value > 0.96f) {
+                    drawCircle(Color.White, radius = 8f, center = project(preview.last()))
+                    drawCircle(end, radius = 6f, center = project(preview.last()))
+                }
             }
         }
         if (preview.size < 2) {

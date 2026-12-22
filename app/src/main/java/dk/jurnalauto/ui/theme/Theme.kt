@@ -1,55 +1,84 @@
 package dk.jurnalauto.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import dk.jurnalauto.data.prefs.ThemeMode
 
-private val Teal = Color(0xFF0F6E6B)
-private val TealDark = Color(0xFF7ED0CB)
-private val Sand = Color(0xFFF6F3EE)
-private val Ink = Color(0xFF1C2423)
-private val CardLight = Color(0xFFFFFFFF)
-private val Night = Color(0xFF101716)
-private val NightCard = Color(0xFF1A2422)
+private fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 
-private val LightColors = lightColorScheme(
-    primary = Teal,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD5F0EE),
-    onPrimaryContainer = Color(0xFF073E3C),
-    secondary = Color(0xFFC47B2B),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF8E6CF),
-    background = Sand,
-    onBackground = Ink,
-    surface = CardLight,
-    onSurface = Ink,
-    surfaceVariant = Color(0xFFE7EEEC),
-    onSurfaceVariant = Color(0xFF4A5856),
-    outline = Color(0xFFB7C4C2),
-    error = Color(0xFFB3261E),
+private val JurnalTypography = Typography(
+    displayLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = (-0.5).sp).tabular(),
+    displayMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp).tabular(),
+    headlineLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp).tabular(),
+    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp).tabular(),
+    headlineSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp).tabular(),
+    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp).tabular(),
+    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp).tabular(),
+    titleSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp).tabular(),
+    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp).tabular(),
+    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp).tabular(),
+    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp).tabular(),
+    labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp).tabular(),
+    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp).tabular(),
+    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 1.1.sp).tabular(),
 )
 
-private val DarkColors = darkColorScheme(
-    primary = TealDark,
-    onPrimary = Color(0xFF003735),
-    primaryContainer = Color(0xFF0C4F4C),
-    onPrimaryContainer = Color(0xFFD5F0EE),
-    secondary = Color(0xFFE2B06A),
-    onSecondary = Color(0xFF3D2508),
-    secondaryContainer = Color(0xFF5A3B12),
-    background = Night,
-    onBackground = Color(0xFFE6EEEC),
-    surface = NightCard,
-    onSurface = Color(0xFFE6EEEC),
-    surfaceVariant = Color(0xFF24302E),
-    onSurfaceVariant = Color(0xFFB7C4C2),
-    outline = Color(0xFF5C6B69),
-    error = Color(0xFFFFB4AB),
+private fun darkScheme(palette: JurnalPalette) = darkColorScheme(
+    primary = palette.emerald,
+    onPrimary = palette.onEmerald,
+    primaryContainer = palette.emeraldSoft,
+    onPrimaryContainer = palette.emeraldHighlight,
+    secondary = palette.sky,
+    onSecondary = Color(0xFF041018),
+    secondaryContainer = Color(0x2238BDF8),
+    onSecondaryContainer = palette.sky,
+    tertiary = palette.amber,
+    background = palette.background,
+    onBackground = palette.ink,
+    surface = palette.surface,
+    onSurface = palette.ink,
+    surfaceVariant = palette.surfaceElevated,
+    onSurfaceVariant = palette.muted,
+    outline = palette.hairlineStrong,
+    outlineVariant = palette.hairline,
+    error = palette.coral,
+    onError = Color.White,
+)
+
+private fun lightScheme(palette: JurnalPalette) = lightColorScheme(
+    primary = palette.emerald,
+    onPrimary = palette.onEmerald,
+    primaryContainer = palette.emeraldSoft,
+    onPrimaryContainer = palette.emeraldPressed,
+    secondary = palette.sky,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0x1A0284C7),
+    onSecondaryContainer = palette.sky,
+    tertiary = palette.amber,
+    background = palette.background,
+    onBackground = palette.ink,
+    surface = palette.surface,
+    onSurface = palette.ink,
+    surfaceVariant = palette.surfaceElevated,
+    onSurfaceVariant = palette.muted,
+    outline = palette.hairlineStrong,
+    outlineVariant = palette.hairline,
+    error = palette.coral,
+    onError = Color.White,
 )
 
 @Composable
@@ -62,8 +91,22 @@ fun JurnalAutoTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    MaterialTheme(
-        colorScheme = if (dark) DarkColors else LightColors,
-        content = content,
-    )
+    val palette = if (dark) DarkJurnalPalette else LightJurnalPalette
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+    CompositionLocalProvider(LocalJurnalPalette provides palette) {
+        MaterialTheme(
+            colorScheme = if (dark) darkScheme(palette) else lightScheme(palette),
+            typography = JurnalTypography,
+            content = content,
+        )
+    }
 }
