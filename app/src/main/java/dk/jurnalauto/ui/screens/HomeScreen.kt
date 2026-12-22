@@ -47,8 +47,10 @@ import dk.jurnalauto.domain.ReportMath
 import dk.jurnalauto.domain.TripClassification
 import dk.jurnalauto.tracking.TrackingUiState
 import dk.jurnalauto.ui.Formatters
+import dk.jurnalauto.ui.components.ChipLabel
 import dk.jurnalauto.ui.components.MapPoint
 import dk.jurnalauto.ui.components.MiniRoutePreview
+import dk.jurnalauto.ui.components.ScrollableChipRow
 import dk.jurnalauto.ui.components.SoftCard
 import dk.jurnalauto.ui.components.StatusPill
 import dk.jurnalauto.ui.components.SummaryRow
@@ -230,11 +232,11 @@ fun HomeScreen(
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = filter == TripFilter.ALL, onClick = { filter = TripFilter.ALL }, label = { Text(stringResource(R.string.filter_all)) })
-                    FilterChip(selected = filter == TripFilter.UNCLASSIFIED, onClick = { filter = TripFilter.UNCLASSIFIED }, label = { Text(stringResource(R.string.unclassified)) })
-                    FilterChip(selected = filter == TripFilter.BUSINESS, onClick = { filter = TripFilter.BUSINESS }, label = { Text(stringResource(R.string.business)) })
-                    FilterChip(selected = filter == TripFilter.PRIVATE, onClick = { filter = TripFilter.PRIVATE }, label = { Text(stringResource(R.string.private_trip)) })
+                ScrollableChipRow {
+                    FilterChip(selected = filter == TripFilter.ALL, onClick = { filter = TripFilter.ALL }, label = { ChipLabel(stringResource(R.string.filter_all)) })
+                    FilterChip(selected = filter == TripFilter.UNCLASSIFIED, onClick = { filter = TripFilter.UNCLASSIFIED }, label = { ChipLabel(stringResource(R.string.unclassified)) })
+                    FilterChip(selected = filter == TripFilter.BUSINESS, onClick = { filter = TripFilter.BUSINESS }, label = { ChipLabel(stringResource(R.string.business)) })
+                    FilterChip(selected = filter == TripFilter.PRIVATE, onClick = { filter = TripFilter.PRIVATE }, label = { ChipLabel(stringResource(R.string.private_trip)) })
                 }
             }
             groupedMonths.forEach { (monthStartMs, monthItems) ->

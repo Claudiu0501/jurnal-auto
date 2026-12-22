@@ -141,7 +141,7 @@ class SettingsStore(private val context: Context) {
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         context.dataStore.edit { prefs ->
             val next = transform(prefs.toAppSettings())
-            prefs[Keys.language] = next.language
+            prefs[Keys.language] = dk.jurnalauto.ui.AppLanguage.ui(next.language)
             prefs[Keys.currency] = next.currency
             prefs[Keys.ratePerKm] = next.ratePerKm
             prefs[Keys.autoTracking] = next.autoTrackingEnabled
@@ -159,7 +159,7 @@ class SettingsStore(private val context: Context) {
             prefs[Keys.cvr] = next.cvr
             prefs[Keys.driverName] = next.driverName
             prefs[Keys.plateNumber] = next.plateNumber
-            prefs[Keys.exportLanguage] = next.exportLanguage
+            prefs[Keys.exportLanguage] = dk.jurnalauto.ui.AppLanguage.export(next.exportLanguage)
             prefs[Keys.wifiBackup] = next.wifiBackupEnabled
             prefs[Keys.backupKey] = next.backupKey
             prefs[Keys.manualPc] = next.manualPcAddresses
@@ -213,7 +213,7 @@ class SettingsStore(private val context: Context) {
     }
 
     private fun Preferences.toAppSettings() = AppSettings(
-        language = this[Keys.language] ?: "ro",
+        language = dk.jurnalauto.ui.AppLanguage.ui(this[Keys.language] ?: "ro"),
         currency = this[Keys.currency] ?: "kr",
         ratePerKm = this[Keys.ratePerKm] ?: 3.94,
         autoTrackingEnabled = this[Keys.autoTracking] ?: false,
@@ -232,7 +232,7 @@ class SettingsStore(private val context: Context) {
         cvr = this[Keys.cvr] ?: "42483028",
         driverName = this[Keys.driverName] ?: "",
         plateNumber = this[Keys.plateNumber]?.takeIf { it.isNotBlank() } ?: "EB56889",
-        exportLanguage = this[Keys.exportLanguage] ?: "da",
+        exportLanguage = dk.jurnalauto.ui.AppLanguage.export(this[Keys.exportLanguage] ?: "da"),
         wifiBackupEnabled = this[Keys.wifiBackup] ?: true,
         backupKey = this[Keys.backupKey] ?: "jurnalauto-backup",
         manualPcAddresses = this[Keys.manualPc] ?: "",

@@ -49,7 +49,7 @@ import dk.jurnalauto.ui.vm.AppViewModel
 class MainActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: Context) {
         val prefs = newBase.getSharedPreferences("locale_boot", MODE_PRIVATE)
-        val language = prefs.getString("language", "ro") ?: "ro"
+        val language = dk.jurnalauto.ui.AppLanguage.ui(prefs.getString("language", "ro"))
         super.attachBaseContext(LocaleHelper.wrap(newBase, language))
     }
 
@@ -59,7 +59,9 @@ class MainActivity : AppCompatActivity() {
             val vm: AppViewModel = viewModel()
             val settings by vm.settings.collectAsState()
             LaunchedEffect(settings.language) {
-                getSharedPreferences("locale_boot", MODE_PRIVATE).edit().putString("language", settings.language).apply()
+                getSharedPreferences("locale_boot", MODE_PRIVATE).edit()
+                    .putString("language", dk.jurnalauto.ui.AppLanguage.ui(settings.language))
+                    .apply()
             }
             LaunchedEffect(settings.autoTrackingEnabled) {
                 if (settings.autoTrackingEnabled) TrackingController.startAuto(this@MainActivity)
@@ -68,8 +70,9 @@ class MainActivity : AppCompatActivity() {
                 JurnalAutoRoot(
                     vm = vm,
                     onLanguageChanged = { language ->
-                        vm.updateSettings { it.copy(language = language) }
-                        getSharedPreferences("locale_boot", MODE_PRIVATE).edit().putString("language", language).apply()
+                        val normalized = dk.jurnalauto.ui.AppLanguage.ui(language)
+                        vm.updateSettings { it.copy(language = normalized) }
+                        getSharedPreferences("locale_boot", MODE_PRIVATE).edit().putString("language", normalized).apply()
                         recreate()
                     },
                 )

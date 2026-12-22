@@ -33,6 +33,9 @@ import dk.jurnalauto.domain.ReportMath
 import dk.jurnalauto.domain.TripClassification
 import dk.jurnalauto.export.ReportExporter
 import dk.jurnalauto.ui.Formatters
+import dk.jurnalauto.ui.AppLanguage
+import dk.jurnalauto.ui.components.ChipLabel
+import dk.jurnalauto.ui.components.ScrollableChipRow
 import dk.jurnalauto.ui.components.SoftCard
 import dk.jurnalauto.ui.components.SummaryRow
 import java.util.Calendar
@@ -45,7 +48,7 @@ fun ReportsScreen(
 ) {
     val context = LocalContext.current
     val locale = Formatters.locale(settings.language)
-    val exportLanguage = settings.exportLanguage.ifBlank { "da" }
+    val exportLanguage = AppLanguage.export(settings.exportLanguage)
     var monthOffset by remember { mutableStateOf(0) }
     var businessOnly by remember { mutableStateOf(true) }
     val calendar = Calendar.getInstance().apply {
@@ -78,9 +81,9 @@ fun ReportsScreen(
                 OutlinedButton(onClick = { monthOffset += 1 }) { Text("›") }
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = businessOnly, onClick = { businessOnly = true }, label = { Text(stringResource(R.string.business_only)) })
-                FilterChip(selected = !businessOnly, onClick = { businessOnly = false }, label = { Text(stringResource(R.string.filter_all)) })
+            ScrollableChipRow {
+                FilterChip(selected = businessOnly, onClick = { businessOnly = true }, label = { ChipLabel(stringResource(R.string.business_only)) })
+                FilterChip(selected = !businessOnly, onClick = { businessOnly = false }, label = { ChipLabel(stringResource(R.string.filter_all)) })
             }
             Spacer(Modifier.height(16.dp))
             SummaryRow(
@@ -109,10 +112,9 @@ fun ReportsScreen(
         SoftCard {
             Text(stringResource(R.string.export_language), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = exportLanguage == "da", onClick = { onUpdate { it.copy(exportLanguage = "da") } }, label = { Text(stringResource(R.string.export_language_da)) })
-                FilterChip(selected = exportLanguage == "ro", onClick = { onUpdate { it.copy(exportLanguage = "ro") } }, label = { Text("Română") })
-                FilterChip(selected = exportLanguage == "en", onClick = { onUpdate { it.copy(exportLanguage = "en") } }, label = { Text("English") })
+            ScrollableChipRow {
+                FilterChip(selected = exportLanguage == "da", onClick = { onUpdate { it.copy(exportLanguage = "da") } }, label = { ChipLabel(stringResource(R.string.export_language_da)) })
+                FilterChip(selected = exportLanguage == "ro", onClick = { onUpdate { it.copy(exportLanguage = "ro") } }, label = { ChipLabel("Română") })
             }
         }
         Button(

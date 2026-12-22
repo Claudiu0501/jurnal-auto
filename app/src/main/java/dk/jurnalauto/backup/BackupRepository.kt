@@ -178,7 +178,7 @@ class BackupRepository(
         val restored = snapshot.settings
         settingsStore.update { current ->
             current.copy(
-                language = restored.language,
+                language = dk.jurnalauto.ui.AppLanguage.ui(restored.language),
                 currency = restored.currency,
                 ratePerKm = restored.ratePerKm,
                 autoTrackingEnabled = restored.autoTrackingEnabled,
@@ -196,7 +196,7 @@ class BackupRepository(
                 cvr = restored.cvr,
                 driverName = restored.driverName,
                 plateNumber = restored.plateNumber,
-                exportLanguage = restored.exportLanguage,
+                exportLanguage = dk.jurnalauto.ui.AppLanguage.export(restored.exportLanguage),
                 wifiBackupEnabled = restored.wifiBackupEnabled,
                 backupKey = restored.backupKey,
                 manualPcAddresses = restored.manualPcAddresses,

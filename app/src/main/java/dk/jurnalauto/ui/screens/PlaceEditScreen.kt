@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,6 +37,8 @@ import com.google.android.gms.location.LocationServices
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.PlaceEntity
 import dk.jurnalauto.domain.PlaceKind
+import dk.jurnalauto.ui.components.ChipLabel
+import dk.jurnalauto.ui.components.ScrollableChipRow
 import dk.jurnalauto.tracking.PermissionHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,10 +88,10 @@ fun PlaceEditScreen(
         ) {
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.place_name)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(address, { address = it }, label = { Text(stringResource(R.string.address)) }, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = kind == PlaceKind.CLIENT, onClick = { kind = PlaceKind.CLIENT }, label = { Text(stringResource(R.string.place_client)) })
-                FilterChip(selected = kind == PlaceKind.HOME, onClick = { kind = PlaceKind.HOME }, label = { Text(stringResource(R.string.place_home)) })
-                FilterChip(selected = kind == PlaceKind.OTHER, onClick = { kind = PlaceKind.OTHER }, label = { Text(stringResource(R.string.place_other)) })
+            ScrollableChipRow {
+                FilterChip(selected = kind == PlaceKind.CLIENT, onClick = { kind = PlaceKind.CLIENT }, label = { ChipLabel(stringResource(R.string.place_client)) })
+                FilterChip(selected = kind == PlaceKind.HOME, onClick = { kind = PlaceKind.HOME }, label = { ChipLabel(stringResource(R.string.place_home)) })
+                FilterChip(selected = kind == PlaceKind.OTHER, onClick = { kind = PlaceKind.OTHER }, label = { ChipLabel(stringResource(R.string.place_other)) })
             }
             Text(stringResource(R.string.radius_m, radius.toInt()))
             Slider(value = radius, onValueChange = { radius = it }, valueRange = 80f..400f)

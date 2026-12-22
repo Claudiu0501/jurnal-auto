@@ -2,7 +2,6 @@ package dk.jurnalauto.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.TripEntity
 import dk.jurnalauto.domain.TripClassification
+import dk.jurnalauto.ui.components.ChipLabel
+import dk.jurnalauto.ui.components.ScrollableChipRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,10 +75,10 @@ fun TripEditScreen(
             OutlinedTextField(purpose, { purpose = it }, label = { Text(stringResource(R.string.purpose)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(vehicle, { vehicle = it }, label = { Text(stringResource(R.string.vehicle)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.notes)) }, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = classification == TripClassification.BUSINESS, onClick = { classification = TripClassification.BUSINESS }, label = { Text(stringResource(R.string.business)) })
-                FilterChip(selected = classification == TripClassification.PRIVATE, onClick = { classification = TripClassification.PRIVATE }, label = { Text(stringResource(R.string.private_trip)) })
-                FilterChip(selected = classification == TripClassification.UNCLASSIFIED, onClick = { classification = TripClassification.UNCLASSIFIED }, label = { Text(stringResource(R.string.unclassified)) })
+            ScrollableChipRow {
+                FilterChip(selected = classification == TripClassification.BUSINESS, onClick = { classification = TripClassification.BUSINESS }, label = { ChipLabel(stringResource(R.string.business)) })
+                FilterChip(selected = classification == TripClassification.PRIVATE, onClick = { classification = TripClassification.PRIVATE }, label = { ChipLabel(stringResource(R.string.private_trip)) })
+                FilterChip(selected = classification == TripClassification.UNCLASSIFIED, onClick = { classification = TripClassification.UNCLASSIFIED }, label = { ChipLabel(stringResource(R.string.unclassified)) })
             }
             Button(
                 onClick = {

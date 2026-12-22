@@ -48,7 +48,10 @@ import dk.jurnalauto.tracking.PermissionHelper
 import dk.jurnalauto.backup.PcBackupResult
 import dk.jurnalauto.domain.DEFAULT_REGNSKAB_URL
 import dk.jurnalauto.regnskab.RegnskabActionResult
+import dk.jurnalauto.ui.AppLanguage
 import dk.jurnalauto.ui.Formatters
+import dk.jurnalauto.ui.components.ChipLabel
+import dk.jurnalauto.ui.components.ScrollableChipRow
 import dk.jurnalauto.ui.components.SoftCard
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -119,20 +122,18 @@ fun SettingsScreen(
         SoftCard {
             Text(stringResource(R.string.language), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = settings.language == "ro", onClick = { onLanguageChanged("ro") }, label = { Text("Română") })
-                FilterChip(selected = settings.language == "en", onClick = { onLanguageChanged("en") }, label = { Text("English") })
-                FilterChip(selected = settings.language == "da", onClick = { onLanguageChanged("da") }, label = { Text("Dansk") })
+            ScrollableChipRow {
+                FilterChip(selected = AppLanguage.ui(settings.language) == "ro", onClick = { onLanguageChanged("ro") }, label = { ChipLabel("Română") })
+                FilterChip(selected = AppLanguage.ui(settings.language) == "da", onClick = { onLanguageChanged("da") }, label = { ChipLabel("Dansk") })
             }
         }
 
         SoftCard {
             Text(stringResource(R.string.export_language), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = settings.exportLanguage == "da", onClick = { onUpdate { it.copy(exportLanguage = "da") } }, label = { Text(stringResource(R.string.export_language_da)) })
-                FilterChip(selected = settings.exportLanguage == "ro", onClick = { onUpdate { it.copy(exportLanguage = "ro") } }, label = { Text("Română") })
-                FilterChip(selected = settings.exportLanguage == "en", onClick = { onUpdate { it.copy(exportLanguage = "en") } }, label = { Text("English") })
+            ScrollableChipRow {
+                FilterChip(selected = AppLanguage.export(settings.exportLanguage) == "da", onClick = { onUpdate { it.copy(exportLanguage = "da") } }, label = { ChipLabel(stringResource(R.string.export_language_da)) })
+                FilterChip(selected = AppLanguage.export(settings.exportLanguage) == "ro", onClick = { onUpdate { it.copy(exportLanguage = "ro") } }, label = { ChipLabel("Română") })
             }
         }
 
@@ -230,7 +231,7 @@ fun SettingsScreen(
                             it.copy(bluetoothAddresses = next)
                         }
                     },
-                    label = { Text(device.name ?: address) },
+                    label = { ChipLabel(device.name ?: address) },
                     modifier = Modifier.padding(end = 6.dp, bottom = 6.dp),
                 )
             }
@@ -241,10 +242,10 @@ fun SettingsScreen(
         SoftCard {
             Text(stringResource(R.string.theme), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = settings.themeMode == ThemeMode.SYSTEM, onClick = { onUpdate { it.copy(themeMode = ThemeMode.SYSTEM) } }, label = { Text(stringResource(R.string.theme_system)) })
-                FilterChip(selected = settings.themeMode == ThemeMode.LIGHT, onClick = { onUpdate { it.copy(themeMode = ThemeMode.LIGHT) } }, label = { Text(stringResource(R.string.theme_light)) })
-                FilterChip(selected = settings.themeMode == ThemeMode.DARK, onClick = { onUpdate { it.copy(themeMode = ThemeMode.DARK) } }, label = { Text(stringResource(R.string.theme_dark)) })
+            ScrollableChipRow {
+                FilterChip(selected = settings.themeMode == ThemeMode.SYSTEM, onClick = { onUpdate { it.copy(themeMode = ThemeMode.SYSTEM) } }, label = { ChipLabel(stringResource(R.string.theme_system)) })
+                FilterChip(selected = settings.themeMode == ThemeMode.LIGHT, onClick = { onUpdate { it.copy(themeMode = ThemeMode.LIGHT) } }, label = { ChipLabel(stringResource(R.string.theme_light)) })
+                FilterChip(selected = settings.themeMode == ThemeMode.DARK, onClick = { onUpdate { it.copy(themeMode = ThemeMode.DARK) } }, label = { ChipLabel(stringResource(R.string.theme_dark)) })
             }
         }
 

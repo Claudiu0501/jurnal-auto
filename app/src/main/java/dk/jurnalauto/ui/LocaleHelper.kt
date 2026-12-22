@@ -6,7 +6,7 @@ import java.util.Locale
 
 object LocaleHelper {
     fun wrap(context: Context, language: String): Context {
-        val locale = Locale(language)
+        val locale = Locale(AppLanguage.ui(language))
         Locale.setDefault(locale)
         val config = Configuration(context.resources.configuration)
         config.setLocale(locale)
