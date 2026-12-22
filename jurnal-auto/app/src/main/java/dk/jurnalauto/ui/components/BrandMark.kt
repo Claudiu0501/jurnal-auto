@@ -110,17 +110,30 @@ fun HeroRouteBackdrop(
     val motion = if (animate) drift else 0.35f
     val marker = if (animate) travel else 0.62f
     Canvas(modifier = modifier) {
-        val sky = if (palette.isDark) Color(0x332563EB) else SkyGlow
-        val mint = if (palette.isDark) Color(0x3310B981) else MintGlow
+        val glowPeak = if (palette.isDark) 0.14f else 0.10f
+        val sky = if (palette.isDark) Cobalt else SkyGlow
+        val mint = if (palette.isDark) Emerald else MintGlow
+        val skyCenter = Offset(size.width * (0.18f + motion * 0.10f), size.height * (0.22f + motion * 0.06f))
+        val mintCenter = Offset(size.width * (0.82f - motion * 0.08f), size.height * (0.18f + motion * 0.08f))
+        val skyRadius = size.minDimension * 0.58f
+        val mintRadius = size.minDimension * 0.50f
         drawCircle(
-            color = sky.copy(alpha = if (palette.isDark) 0.35f else 0.85f),
-            radius = size.minDimension * 0.42f,
-            center = Offset(size.width * (0.18f + motion * 0.10f), size.height * (0.22f + motion * 0.06f)),
+            brush = Brush.radialGradient(
+                colors = listOf(sky.copy(alpha = glowPeak), Color.Transparent),
+                center = skyCenter,
+                radius = skyRadius,
+            ),
+            radius = skyRadius,
+            center = skyCenter,
         )
         drawCircle(
-            color = mint.copy(alpha = if (palette.isDark) 0.28f else 0.80f),
-            radius = size.minDimension * 0.36f,
-            center = Offset(size.width * (0.82f - motion * 0.08f), size.height * (0.18f + motion * 0.08f)),
+            brush = Brush.radialGradient(
+                colors = listOf(mint.copy(alpha = glowPeak), Color.Transparent),
+                center = mintCenter,
+                radius = mintRadius,
+            ),
+            radius = mintRadius,
+            center = mintCenter,
         )
         val road = Path().apply {
             moveTo(size.width * 0.06f, size.height * 0.62f)

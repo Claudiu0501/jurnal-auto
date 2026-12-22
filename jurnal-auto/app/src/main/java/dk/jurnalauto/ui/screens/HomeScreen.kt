@@ -394,17 +394,17 @@ private fun DayStripPill(
     val palette = LocalJurnalPalette.current
     val interaction = rememberPressInteraction()
     val background by animateColorAsState(
-        targetValue = if (selected) palette.cobalt else palette.surface,
+        targetValue = if (selected) palette.chipSelected else palette.surface,
         animationSpec = tween(220),
         label = "dayBg",
     )
     val titleColor by animateColorAsState(
-        targetValue = if (selected) Color.White else palette.ink,
+        targetValue = if (selected) palette.onChipSelected else palette.ink,
         animationSpec = tween(220),
         label = "dayTitle",
     )
     val subtitleColor by animateColorAsState(
-        targetValue = if (selected) Color.White.copy(alpha = 0.86f) else palette.muted,
+        targetValue = if (selected) palette.onChipSelected.copy(alpha = 0.86f) else palette.muted,
         animationSpec = tween(220),
         label = "daySub",
     )
@@ -415,7 +415,7 @@ private fun DayStripPill(
             .pressScale(interaction)
             .clip(RoundedCornerShape(18.dp))
             .background(background)
-            .border(1.dp, if (selected) palette.cobalt else palette.hairline, RoundedCornerShape(18.dp))
+            .border(1.dp, if (selected) palette.chipSelected else palette.hairline, RoundedCornerShape(18.dp))
             .clickable(interactionSource = interaction, indication = null, onClick = click)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {

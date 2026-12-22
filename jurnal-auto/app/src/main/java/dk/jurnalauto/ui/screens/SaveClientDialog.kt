@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dk.jurnalauto.R
 import dk.jurnalauto.data.db.TripEntity
+import dk.jurnalauto.ui.theme.LocalJurnalPalette
 
 @Composable
 fun SaveClientDialog(
@@ -30,12 +32,16 @@ fun SaveClientDialog(
 ) {
     var name by remember { mutableStateOf(trip.purpose.ifBlank { trip.endPlaceName ?: "" }) }
     var useEnd by remember { mutableStateOf(trip.endPlaceName.isNullOrBlank()) }
+    val palette = LocalJurnalPalette.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.save_as_client)) },
+        containerColor = palette.surface,
+        titleContentColor = palette.ink,
+        textContentColor = palette.ink,
+        title = { Text(stringResource(R.string.save_as_client), color = palette.ink) },
         text = {
             Column {
-                Text(stringResource(R.string.save_as_client_hint))
+                Text(stringResource(R.string.save_as_client_hint), color = palette.muted)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = name,
@@ -46,12 +52,20 @@ fun SaveClientDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = !useEnd, onClick = { useEnd = false })
-                    Text(stringResource(R.string.start_point) + ": " + (trip.startPlaceName ?: trip.startAddress))
+                    RadioButton(
+                        selected = !useEnd,
+                        onClick = { useEnd = false },
+                        colors = RadioButtonDefaults.colors(selectedColor = palette.cobalt, unselectedColor = palette.muted),
+                    )
+                    Text(stringResource(R.string.start_point) + ": " + (trip.startPlaceName ?: trip.startAddress), color = palette.ink)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = useEnd, onClick = { useEnd = true })
-                    Text(stringResource(R.string.end_point) + ": " + (trip.endPlaceName ?: trip.endAddress))
+                    RadioButton(
+                        selected = useEnd,
+                        onClick = { useEnd = true },
+                        colors = RadioButtonDefaults.colors(selectedColor = palette.cobalt, unselectedColor = palette.muted),
+                    )
+                    Text(stringResource(R.string.end_point) + ": " + (trip.endPlaceName ?: trip.endAddress), color = palette.ink)
                 }
             }
         },
@@ -59,10 +73,10 @@ fun SaveClientDialog(
             TextButton(
                 onClick = { if (name.isNotBlank()) onSave(name.trim(), useEnd) },
                 enabled = name.isNotBlank(),
-            ) { Text(stringResource(R.string.save)) }
+            ) { Text(stringResource(R.string.save), color = palette.cobalt) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = palette.muted) }
         },
     )
 }

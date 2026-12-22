@@ -162,7 +162,7 @@ fun ClassificationSplitBar(
             label = businessLabel,
             icon = Icons.Outlined.Work,
             selectedBackground = palette.emeraldTint,
-            selectedContent = palette.emeraldPressed,
+            selectedContent = if (palette.isDark) palette.emeraldHighlight else palette.emeraldPressed,
             onClick = { onClassify(TripClassification.BUSINESS) },
             modifier = Modifier.weight(1f),
         )
@@ -170,8 +170,8 @@ fun ClassificationSplitBar(
             selected = classification == TripClassification.PRIVATE,
             label = privateLabel,
             icon = Icons.Outlined.Home,
-            selectedBackground = palette.mistTint,
-            selectedContent = Color(0xFF334155),
+            selectedBackground = if (palette.isDark) palette.surfaceElevated else palette.mistTint,
+            selectedContent = if (palette.isDark) palette.ink else Color(0xFF334155),
             onClick = { onClassify(TripClassification.PRIVATE) },
             modifier = Modifier.weight(1f),
         )
@@ -350,17 +350,17 @@ fun JurnalFilterChip(
     val palette = LocalJurnalPalette.current
     val interaction = rememberPressInteraction()
     val background by animateColorAsState(
-        targetValue = if (selected) palette.ink else palette.surface,
+        targetValue = if (selected) palette.chipSelected else palette.surface,
         animationSpec = tween(220),
         label = "chipBg",
     )
     val content by animateColorAsState(
-        targetValue = if (selected) Color.White else palette.ink,
+        targetValue = if (selected) palette.onChipSelected else palette.ink,
         animationSpec = tween(220),
         label = "chipFg",
     )
     val border by animateColorAsState(
-        targetValue = if (selected) palette.ink else palette.hairline,
+        targetValue = if (selected) palette.chipSelected else palette.hairline,
         animationSpec = tween(220),
         label = "chipBorder",
     )
