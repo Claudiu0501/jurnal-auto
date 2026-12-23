@@ -83,6 +83,19 @@ object IBeaconParser {
         return false
     }
 
+    fun matchesConnectedDevice(saved: SavedBeacon, macAddress: String, deviceName: String?): Boolean {
+        if (saved.macAddress.isNotBlank()) {
+            return saved.macAddress.equals(macAddress, ignoreCase = true)
+        }
+        if (!saved.isConfigured && saved.label.isBlank()) return false
+        val savedName = saved.label.trim()
+        val connectedName = deviceName?.trim().orEmpty()
+        if (savedName.isBlank() || connectedName.isBlank()) return false
+        return savedName.equals(connectedName, ignoreCase = true) ||
+            connectedName.contains(savedName, ignoreCase = true) ||
+            savedName.contains(connectedName, ignoreCase = true)
+    }
+
     fun sortForPicker(beacons: List<NearbyBeacon>): List<NearbyBeacon> {
         return beacons.sortedWith(
             compareByDescending<NearbyBeacon> { it.isIBeacon }

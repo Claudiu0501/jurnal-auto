@@ -35,14 +35,48 @@ class BeaconTripDetectorTest {
     }
 
     @Test
-    fun lostBeaconStopsAndSavesTrip() {
+    fun lostBeaconKeepsRecordingWhileCarIsMoving() {
         val detector = beaconDetector()
         detector.beaconLostTimeoutMs = 10_000L
         detector.onBeaconSeen(0)
         startMoving(detector)
         assertTrue(detector.isRecording)
         detector.onBeaconSeen(4_000)
+        detector.onSample(sample(12_000, originLat + 0.0040, originLng, 72.0))
         val event = detector.onBeaconTick(15_000)
+        assertEquals(DetectorEvent.None, event)
+        assertTrue(detector.isRecording)
+        val gpsEvent = detector.onSample(sample(16_000, originLat + 0.0052, originLng, 74.0))
+        assertTrue(gpsEvent is DetectorEvent.TripProgress)
+        assertTrue(detector.isRecording)
+    }
+
+    @Test
+    fun lostBeaconStopsAfterCarBecomesStationary() {
+        val detector = beaconDetector()
+        detector.beaconLostTimeoutMs = 10_000L
+        detector.onBeaconSeen(0)
+        startMoving(detector)
+        assertTrue(detector.isRecording)
+        detector.onBeaconSeen(12_000)
+        detector.onSample(sample(13_000, originLat + 0.0032, originLng, 0.4))
+        detector.onSample(sample(16_000, originLat + 0.0032, originLng, 0.2))
+        assertTrue(detector.isRecording)
+        val event = detector.onBeaconTick(23_000)
+        assertTrue(event is DetectorEvent.TripCompleted)
+        assertFalse(detector.isRecording)
+    }
+
+    @Test
+    fun lostBeaconStopsAndSavesTrip() {
+        val detector = beaconDetector()
+        detector.beaconLostTimeoutMs = 10_000L
+        detector.onBeaconSeen(0)
+        startMoving(detector)
+        assertTrue(detector.isRecording)
+        detector.onBeaconSeen(12_000)
+        detector.onSample(sample(13_000, originLat + 0.0032, originLng, 0.3))
+        val event = detector.onBeaconTick(23_000)
         assertTrue(event is DetectorEvent.TripCompleted)
         assertFalse(detector.isRecording)
     }

@@ -211,7 +211,7 @@ class TrackingService : Service() {
             recordOnlyNearBeacon = settings.recordOnlyNearBeacon,
             bluetoothAutoTrigger = settings.bluetoothAutoTrigger,
             bluetoothAddresses = settings.bluetoothAddresses,
-            beaconScanAvailable = beaconScanner.canScan(),
+            beaconScanAvailable = beaconScanner.canScan() || beaconScanner.canReadConnectedDevices(),
         )
     }
 
@@ -496,12 +496,13 @@ class TrackingService : Service() {
 
     private fun startBeaconScan() {
         if (beaconScanJob?.isActive == true) return
-        if (!beaconScanner.canScan()) return
+        if (!beaconScanner.canScan() && !beaconScanner.canReadConnectedDevices()) return
         startAsForeground()
         beaconScanJob = scope.launch {
             while (isActive) {
+                noteConnectedBeaconIfPresent()
                 val recording = detector.isRecording
-                beaconScanner.start(
+                val scanning = beaconScanner.canScan() && beaconScanner.start(
                     lowPower = true,
                     savedBeacon = settings.savedBeacon(),
                     firstMatch = true,
@@ -514,8 +515,11 @@ class TrackingService : Service() {
                         }
                     },
                 )
-                delay(BleScanDuty.scanMs(recording))
-                beaconScanner.stop()
+                if (scanning) {
+                    delay(BleScanDuty.scanMs(recording))
+                    beaconScanner.stop()
+                }
+                noteConnectedBeaconIfPresent()
                 applyEvent(detector.onBeaconTick(System.currentTimeMillis()))
                 if (!detector.isRecording && !detector.beaconNearby(System.currentTimeMillis())) {
                     lastSpeedKmh = 0.0
@@ -524,6 +528,13 @@ class TrackingService : Service() {
                 delay(BleScanDuty.waitMs(detector.isRecording))
             }
         }
+    }
+
+    private fun noteConnectedBeaconIfPresent() {
+        if (!settings.beaconAssistActive()) return
+        if (!beaconScanner.isSavedBeaconConnected(settings.savedBeacon())) return
+        applyEvent(detector.onBeaconSeen(System.currentTimeMillis()))
+        syncLocationPower()
     }
 
     private fun stopBeaconScan() {

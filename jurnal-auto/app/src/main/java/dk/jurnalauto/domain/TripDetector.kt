@@ -23,6 +23,7 @@ class TripDetector(
     var recordOnlyNearBeacon: Boolean = false
     var beaconNearbyWindowMs: Long = 25_000L
     var beaconLostTimeoutMs: Long = 105_000L
+    var beaconLostStationaryMs: Long = 30_000L
     private var lastBeaconSeenMs: Long = -1L
     private var beaconArmed: Boolean = false
 
@@ -38,9 +39,7 @@ class TripDetector(
     }
 
     fun onBeaconTick(nowMs: Long): DetectorEvent {
-        if (phase == Phase.RECORDING && beaconArmed && lastBeaconSeenMs >= 0L &&
-            nowMs - lastBeaconSeenMs >= beaconLostTimeoutMs
-        ) {
+        if (phase == Phase.RECORDING && canFinishOnBeaconLoss(nowMs)) {
             return finishTrip(nowMs, applyMinDistance = true)
         }
         return DetectorEvent.None
@@ -160,12 +159,6 @@ class TripDetector(
     private fun handleRecording(sample: GeoPointSample, speedKmh: Double): DetectorEvent {
         appendPoint(sample, speedKmh)
 
-        if (beaconArmed && lastBeaconSeenMs >= 0L &&
-            sample.timestampMs - lastBeaconSeenMs >= beaconLostTimeoutMs
-        ) {
-            return finishTrip(sample.timestampMs, applyMinDistance = true)
-        }
-
         if (speedKmh < config.stopSpeedKmh) {
             if (stationarySinceMs == null) stationarySinceMs = sample.timestampMs
             val stoppedFor = sample.timestampMs - (stationarySinceMs ?: sample.timestampMs)
@@ -174,6 +167,10 @@ class TripDetector(
             }
         } else if (speedKmh >= config.resumeSpeedKmh) {
             stationarySinceMs = null
+        }
+
+        if (canFinishOnBeaconLoss(sample.timestampMs)) {
+            return finishTrip(sample.timestampMs, applyMinDistance = true)
         }
 
         return DetectorEvent.TripProgress(snapshot(sample.timestampMs))
@@ -211,6 +208,22 @@ class TripDetector(
         } else {
             points.add(sample)
         }
+    }
+
+    private fun beaconLost(nowMs: Long): Boolean {
+        return beaconArmed && lastBeaconSeenMs >= 0L && nowMs - lastBeaconSeenMs >= beaconLostTimeoutMs
+    }
+
+    private fun canFinishOnBeaconLoss(nowMs: Long): Boolean {
+        if (!beaconLost(nowMs)) return false
+        if (lastSpeedKmh >= config.stopSpeedKmh) return false
+        val stationarySince = stationarySinceMs ?: return false
+        val stationaryFor = (nowMs - stationarySince).coerceAtLeast(0L)
+        val lastSampleMs = lastAccepted?.timestampMs
+        val noRecentMovingSample = lastSampleMs == null ||
+            lastSpeedKmh < config.stopSpeedKmh ||
+            nowMs - lastSampleMs >= beaconLostStationaryMs
+        return stationaryFor >= beaconLostStationaryMs || noRecentMovingSample
     }
 
     private fun finishTrip(nowMs: Long, applyMinDistance: Boolean): DetectorEvent {

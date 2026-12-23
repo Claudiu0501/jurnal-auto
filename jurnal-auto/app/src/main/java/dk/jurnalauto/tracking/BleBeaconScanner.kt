@@ -3,6 +3,7 @@ package dk.jurnalauto.tracking
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -28,6 +29,30 @@ class BleBeaconScanner(private val context: Context) {
 
     val isBluetoothOn: Boolean
         get() = adapter()?.isEnabled == true
+
+    fun canReadConnectedDevices(): Boolean {
+        if (Build.VERSION.SDK_INT >= 31 &&
+            !PermissionHelper.granted(context, android.Manifest.permission.BLUETOOTH_CONNECT)
+        ) {
+            return false
+        }
+        return adapter() != null && isBluetoothOn
+    }
+
+    @SuppressLint("MissingPermission")
+    fun isSavedBeaconConnected(saved: SavedBeacon): Boolean {
+        if (!saved.isConfigured || !canReadConnectedDevices()) return false
+        val manager = context.getSystemService(BluetoothManager::class.java) ?: return false
+        return runCatching {
+            manager.getConnectedDevices(BluetoothProfile.GATT).any { device ->
+                IBeaconParser.matchesConnectedDevice(
+                    saved = saved,
+                    macAddress = device.address.orEmpty(),
+                    deviceName = runCatching { device.name }.getOrNull(),
+                )
+            }
+        }.getOrDefault(false)
+    }
 
     fun canScan(): Boolean {
         if (Build.VERSION.SDK_INT >= 31 &&

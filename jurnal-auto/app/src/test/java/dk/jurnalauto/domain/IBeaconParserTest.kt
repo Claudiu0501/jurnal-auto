@@ -37,6 +37,17 @@ class IBeaconParserTest {
     }
 
     @Test
+    fun connectedGattDeviceMatchesSavedMacOrName() {
+        val savedMac = SavedBeacon(macAddress = "DA:89:C8:08:84:87", label = "Saphe One+")
+        assertTrue(IBeaconParser.matchesConnectedDevice(savedMac, "da:89:c8:08:84:87", "Other"))
+        assertFalse(IBeaconParser.matchesConnectedDevice(savedMac, "AA:BB:CC:DD:EE:FF", "Saphe One+"))
+
+        val savedName = SavedBeacon(macAddress = "", label = "Saphe One+")
+        assertTrue(IBeaconParser.matchesConnectedDevice(savedName, "DA:89:C8:08:84:87", "Saphe One+"))
+        assertFalse(IBeaconParser.matchesConnectedDevice(savedName, "DA:89:C8:08:84:87", "Headphones"))
+    }
+
+    @Test
     fun rejectsNonIBeaconManufacturerData() {
         assertNull(IBeaconParser.parseManufacturerData(byteArrayOf(0x01, 0x02, 0x03)))
     }
